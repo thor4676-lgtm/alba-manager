@@ -1795,7 +1795,88 @@
       renderAll();
     });
 
+    // Auto clock-in/out via URL parameters (?auto=in|out|toggle&wp=...)
+    function showAutoToast(msg) {
+      const toast = document.createElement("div");
+      toast.textContent = msg;
+      toast.style.cssText = "position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#111827;color:#fff;padding:10px 16px;border-radius:999px;font-size:13px;font-weight:700;z-index:9999;box-shadow:0 6px 20px rgba(0,0,0,.22);white-space:nowrap;";
+      document.body.appendChild(toast);
+      setTimeout(() => toast.remove(), 3500);
+    }
+
+    function handleAutoUrlParam() {
+      const params = new URLSearchParams(window.location.search);
+      const auto = params.get("auto");
+      if (!auto) return;
+      const wpQuery = (params.get("wp") || "").trim();
+      const state = getClockState();
+
+      const pickWorkplace = () => {
+        if (wpQuery) {
+          const list = loadWorkplaces();
+          const found = list.find(w => w.name.includes(wpQuery));
+          if (found) return found;
+        }
+        return ensureDefaultWorkplaceSaved();
+      };
+
+      const doClockIn = () => {
+        if (state) {
+          showAutoToast("이미 근무 중이에요!");
+          return;
+        }
+        const wp = pickWorkplace();
+        localStorage.setItem("alba_active_clock", JSON.stringify({
+          workplaceId: wp.id,
+          startedAt: Date.now()
+        }));
+        showAutoToast(`✅ ${wp.name} 출근 시작!`);
+      };
+
+      const doClockOut = () => {
+        if (!state) {
+          showAutoToast("현재 출근 중인 기록이 없어요.");
+          return;
+        }
+        const startDt = new Date(state.startedAt);
+        const endDt = new Date();
+        const dateStr = toDateStr(startDt.getFullYear(), startDt.getMonth(), startDt.getDate());
+        const startStr = `${pad2(startDt.getHours())}:${pad2(startDt.getMinutes())}`;
+        let endStr = `${pad2(endDt.getHours())}:${pad2(endDt.getMinutes())}`;
+        if (endStr === startStr) {
+          const plus1 = new Date(endDt.getTime() + 60000);
+          endStr = `${pad2(plus1.getHours())}:${pad2(plus1.getMinutes())}`;
+        }
+        const id = `shift_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+        localStorage.setItem(id, JSON.stringify({
+          id,
+          workplaceId: state.workplaceId,
+          date: dateStr,
+          start: startStr,
+          end: endStr,
+          breakMinutes: 0,
+          memo: "단축어 자동 출퇴근"
+        }));
+        localStorage.removeItem("alba_active_clock");
+        showAutoToast(`✅ 퇴근 저장 완료 (${startStr}~${endStr})`);
+      };
+
+      if (auto === "in") doClockIn();
+      else if (auto === "out") doClockOut();
+      else if (auto === "toggle") {
+        if (state) doClockOut();
+        else doClockIn();
+      }
+
+      params.delete("auto");
+      params.delete("wp");
+      const cleanQs = params.toString();
+      const cleanUrl = window.location.pathname + (cleanQs ? "?" + cleanQs : "") + window.location.hash;
+      window.history.replaceState({}, "", cleanUrl);
+    }
+
     // Init
+    handleAutoUrlParam();
     renderAll();
   </script>
 </body>
