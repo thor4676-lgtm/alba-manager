@@ -1,0 +1,1801 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>알바 시간 관리</title>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="알바 관리">
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%232563EB'/%3E%3Ctext x='90' y='118' font-size='88' text-anchor='middle'%3E%E2%8F%B0%3C/text%3E%3C/svg%3E">
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --surface-2: #f0f2f5;
+      --text: #111827;
+      --text-muted: #6b7280;
+      --border: #e5e7eb;
+      --accent: #2563eb;
+      --accent-soft: rgba(37, 99, 235, 0.1);
+      --danger: #dc2626;
+      --danger-soft: rgba(220, 38, 38, 0.1);
+      --success: #059669;
+      --success-soft: rgba(5, 150, 105, 0.12);
+      --shadow: 0 2px 10px rgba(17, 24, 39, 0.05);
+      --radius: 16px;
+      --radius-sm: 10px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f1115;
+        --surface: #181b22;
+        --surface-2: #222631;
+        --text: #f3f4f6;
+        --text-muted: #9ca3af;
+        --border: #2a2f3c;
+        --accent: #3b82f6;
+        --accent-soft: rgba(59, 130, 246, 0.16);
+        --danger: #ef4444;
+        --danger-soft: rgba(239, 68, 68, 0.16);
+        --success: #10b981;
+        --success-soft: rgba(16, 185, 129, 0.16);
+        --shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding-bottom: calc(88px + env(safe-area-inset-bottom));
+    }
+
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 16px 16px 24px;
+    }
+
+    header.topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .month-nav {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .month-nav button {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 16px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    .month-title {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      min-width: 118px;
+      text-align: center;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-icon {
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      text-decoration: none;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    @media (min-width: 780px) {
+      .layout {
+        grid-template-columns: 380px 1fr;
+        align-items: start;
+      }
+      .left-col {
+        position: sticky;
+        top: 16px;
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .card + .card {
+      margin-top: 14px;
+    }
+
+    .summary-wage-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .shift-delete-btn {
+      padding: 5px 9px;
+      border-radius: 8px;
+      border: none;
+      background: var(--danger-soft);
+      color: var(--danger);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 4px;
+    }
+
+    .shift-delete-confirm {
+      display: flex;
+      gap: 4px;
+      margin-top: 4px;
+      justify-content: flex-end;
+    }
+
+    .shift-delete-confirm button {
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: none;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Summary Card */
+    .summary-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 12px;
+    }
+
+    .summary-label {
+      font-size: 13px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .summary-pay {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      margin: 2px 0 12px;
+    }
+
+    .summary-pay span {
+      font-size: 16px;
+      font-weight: 600;
+      margin-left: 2px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .stat-item {
+      background: var(--surface-2);
+      border-radius: var(--radius-sm);
+      padding: 10px 10px;
+    }
+
+    .stat-k {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 3px;
+    }
+
+    .stat-v {
+      font-size: 14px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .clock-tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 12px;
+      background: var(--surface-2);
+      padding: 4px;
+      border-radius: 10px;
+    }
+
+    .clock-tab {
+      flex: 1;
+      height: 32px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .clock-tab.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+    }
+
+    .quick-entry-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .quick-entry-grid .field {
+      margin-bottom: 0;
+    }
+
+    /* Clock-in Banner */
+    .clock-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .clock-info {
+      min-width: 0;
+    }
+
+    .clock-status {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .clock-status.active {
+      color: var(--success);
+    }
+
+    .dot-pulse {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--success);
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.85); }
+    }
+
+    .clock-timer {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 22px;
+      font-weight: 700;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .clock-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+      border: none;
+      border-radius: 12px;
+      padding: 11px 16px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-success {
+      background: var(--success);
+      color: #ffffff;
+      border: none;
+      border-radius: 12px;
+      padding: 11px 16px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: #ffffff;
+      border: none;
+      border-radius: 12px;
+      padding: 11px 16px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-ghost {
+      background: var(--surface-2);
+      color: var(--text);
+      border: none;
+      border-radius: 12px;
+      padding: 11px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Calendar */
+    .cal-weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      text-align: center;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .cal-weekdays span:first-child { color: var(--danger); }
+    .cal-weekdays span:last-child { color: var(--accent); }
+
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+    }
+
+    .cal-day {
+      aspect-ratio: 1 / 1.05;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text);
+      padding: 4px 2px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 3px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .cal-day.empty {
+      cursor: default;
+    }
+
+    .cal-day.today {
+      background: var(--surface-2);
+    }
+
+    .cal-day.selected {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .cal-dots {
+      display: flex;
+      gap: 2px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .cal-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+    }
+
+    .cal-hours {
+      font-size: 10px;
+      color: var(--text-muted);
+      font-weight: 500;
+      line-height: 1;
+    }
+
+    /* Shift List */
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      gap: 8px;
+    }
+
+    .section-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .filter-pill {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .shift-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .shift-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      cursor: pointer;
+      border: 1px solid transparent;
+    }
+
+    .shift-item:active {
+      opacity: 0.85;
+    }
+
+    .shift-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .wp-bar {
+      width: 4px;
+      height: 36px;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+
+    .shift-meta {
+      min-width: 0;
+    }
+
+    .shift-top {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .shift-date {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .shift-time {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .shift-memo {
+      font-size: 12px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 210px;
+    }
+
+    .shift-right {
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .shift-pay {
+      font-size: 15px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .shift-dur {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 32px 16px;
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    /* Workplace breakdown */
+    .wp-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .wp-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .wp-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    /* Floating Add Button */
+    .fab-wrap {
+      position: fixed;
+      right: 16px;
+      bottom: calc(16px + env(safe-area-inset-bottom));
+      z-index: 20;
+      display: flex;
+      gap: 8px;
+    }
+
+    .fab {
+      height: 48px;
+      padding: 0 18px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      font-size: 15px;
+      font-weight: 700;
+      box-shadow: 0 6px 20px rgba(37, 99, 235, 0.35);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Bottom Sheet / Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      z-index: 50;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    @media (min-width: 600px) {
+      .modal-backdrop {
+        align-items: center;
+        padding: 16px;
+      }
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 460px;
+      background: var(--surface);
+      border-radius: 20px 20px 0 0;
+      padding: 20px 18px calc(20px + env(safe-area-inset-bottom));
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    @media (min-width: 600px) {
+      .modal {
+        border-radius: 20px;
+        padding: 22px;
+      }
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .modal-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .modal-close {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: none;
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 18px;
+      cursor: pointer;
+    }
+
+    .field {
+      margin-bottom: 12px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+
+    .field input,
+    .field select {
+      width: 100%;
+      height: 42px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 15px;
+      font-family: inherit;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .modal-actions > button {
+      flex: 1;
+      height: 44px;
+    }
+
+    .confirm-inline {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--danger-soft);
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--danger);
+    }
+
+    .confirm-inline.open {
+      display: flex;
+    }
+
+    .wp-manage-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      margin-bottom: 8px;
+    }
+
+    .color-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .color-swatch {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+    }
+
+    .color-swatch.selected {
+      border-color: var(--text);
+      transform: scale(1.1);
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 6px 0;
+      cursor: pointer;
+    }
+
+    .check-row input {
+      width: 18px;
+      height: 18px;
+    }
+
+    .footer-links {
+      margin-top: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .footer-links a {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="month-nav">
+        <button type="button" id="prevMonth" aria-label="이전 달">‹</button>
+        <div class="month-title" id="monthTitle">2026년 12월</div>
+        <button type="button" id="nextMonth" aria-label="다음 달">›</button>
+      </div>
+      <div class="top-actions">
+        <button type="button" class="btn-icon" id="openWpModal">⚙️ 시급·알바처</button>
+        <a class="btn-icon" id="exportCsv" href="#" download="alba.csv">📄 CSV</a>
+      </div>
+    </header>
+
+    <div class="layout">
+      <div class="left-col">
+        <!-- Monthly Summary -->
+        <section class="card">
+          <div class="summary-header">
+            <span class="summary-label">이번 달 예상 실수령액</span>
+            <button type="button" class="summary-wage-btn" id="quickWageBtn">시급 10,320원 ✏️</button>
+          </div>
+          <div style="display:flex; align-items:baseline; justify-content:space-between; gap:8px;">
+            <div class="summary-pay" id="totalNetPay">0<span>원</span></div>
+            <span class="summary-label" id="taxSummaryLabel">세전 기준</span>
+          </div>
+          <div class="stats-grid">
+            <div class="stat-item">
+              <div class="stat-k">총 근무시간</div>
+              <div class="stat-v" id="totalHours">0시간</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-k">근무 일수</div>
+              <div class="stat-v" id="totalDays">0일</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-k">주휴수당(추정)</div>
+              <div class="stat-v" id="totalHolidayPay">0원</div>
+            </div>
+          </div>
+          <div class="wp-chips" id="wpBreakdown"></div>
+        </section>
+
+        <!-- Live Clock-in & Direct Time Entry -->
+        <section class="card">
+          <div class="clock-tabs">
+            <button type="button" class="clock-tab active" id="tabTimer">실시간 출퇴근</button>
+            <button type="button" class="clock-tab" id="tabDirect">출퇴근 시간 직접 입력</button>
+          </div>
+          <div id="panelTimer">
+            <div class="clock-box">
+              <div class="clock-info">
+                <div class="clock-status" id="clockStatus">출근 대기 중</div>
+                <div class="clock-timer" id="clockTimer">00:00:00</div>
+                <div class="clock-sub" id="clockSub">버튼을 눌러 출퇴근을 바로 기록하세요</div>
+              </div>
+              <button type="button" class="btn-success" id="clockToggleBtn">출근하기</button>
+            </div>
+          </div>
+          <form id="panelDirect" style="display:none;">
+            <div class="quick-entry-grid">
+              <div class="field">
+                <label for="quickDate">날짜</label>
+                <input type="date" id="quickDate" required />
+              </div>
+              <div class="field">
+                <label for="quickWp">알바처</label>
+                <select id="quickWp"></select>
+              </div>
+              <div class="field">
+                <label for="quickStart">출근 시간</label>
+                <input type="time" id="quickStart" value="09:00" required />
+              </div>
+              <div class="field">
+                <label for="quickEnd">퇴근 시간</label>
+                <input type="time" id="quickEnd" value="18:00" required />
+              </div>
+            </div>
+            <div class="quick-entry-grid" style="margin-top:8px; align-items:end;">
+              <div class="field">
+                <label for="quickBreak">휴게 시간 (분)</label>
+                <input type="number" id="quickBreak" min="0" step="5" value="0" />
+              </div>
+              <button type="submit" class="btn-primary" style="height:42px;">근무 기록 저장</button>
+            </div>
+          </form>
+        </section>
+
+        <!-- Calendar -->
+        <section class="card">
+          <div class="cal-weekdays">
+            <span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span>
+          </div>
+          <div class="cal-grid" id="calGrid"></div>
+        </section>
+      </div>
+
+      <div class="right-col">
+        <section class="card">
+          <div class="section-head">
+            <h2 class="section-title" id="listTitle">12월 근무 기록</h2>
+            <button type="button" class="filter-pill" id="clearDayFilter" style="display:none;">전체 보기</button>
+          </div>
+          <div class="shift-list" id="shiftList"></div>
+          <div class="footer-links">
+            <span>항목을 눌러 수정하거나 삭제할 수 있어요</span>
+            <a href="prompt:알바 시간 관리 앱에 기록된 이번 달 근무 시간과 급여를 요약해줘">코코에게 정산 물어보기 →</a>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <div class="fab-wrap">
+    <button type="button" class="fab" id="openAddShift">+ 근무 추가</button>
+  </div>
+
+  <!-- Shift Add/Edit Modal -->
+  <div class="modal-backdrop" id="shiftModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 class="modal-title" id="shiftModalTitle">근무 기록 추가</h3>
+        <button type="button" class="modal-close" id="closeShiftModal">×</button>
+      </div>
+      <form id="shiftForm">
+        <input type="hidden" id="shiftId" />
+        <div class="field">
+          <label for="shiftWp">알바처</label>
+          <select id="shiftWp"></select>
+        </div>
+        <div class="field">
+          <label for="shiftDate">날짜</label>
+          <input type="date" id="shiftDate" required />
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label for="shiftStart">출근 시간</label>
+            <input type="time" id="shiftStart" value="09:00" required />
+          </div>
+          <div class="field">
+            <label for="shiftEnd">퇴근 시간</label>
+            <input type="time" id="shiftEnd" value="14:00" required />
+          </div>
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label for="shiftBreak">휴게 시간 (분)</label>
+            <input type="number" id="shiftBreak" min="0" step="5" value="0" />
+          </div>
+          <div class="field">
+            <label for="shiftMemo">메모</label>
+            <input type="text" id="shiftMemo" placeholder="예: 오픈, 대타" />
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-ghost" id="deleteShiftTrigger" style="display:none; color: var(--danger);">삭제</button>
+          <button type="submit" class="btn-primary">저장하기</button>
+        </div>
+        <div class="confirm-inline" id="deleteShiftConfirm">
+          <span>이 근무 기록을 삭제할까요?</span>
+          <div style="display:flex; gap:6px;">
+            <button type="button" class="btn-ghost" id="cancelDeleteShift" style="padding:6px 10px; font-size:12px;">취소</button>
+            <button type="button" class="btn-danger" id="confirmDeleteShift" style="padding:6px 10px; font-size:12px;">삭제</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Workplace Modal -->
+  <div class="modal-backdrop" id="wpModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 class="modal-title">알바처 및 시급 설정</h3>
+        <button type="button" class="modal-close" id="closeWpModal">×</button>
+      </div>
+
+      <div id="wpListContainer"></div>
+
+      <hr style="border:none; border-top:1px solid var(--border); margin:16px 0;" />
+
+      <form id="wpForm">
+        <input type="hidden" id="wpEditId" />
+        <div class="field">
+          <label for="wpName">알바처 이름</label>
+          <input type="text" id="wpName" placeholder="예: 카페 알바, 편의점" required />
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label for="wpWage">시급 (원)</label>
+            <input type="number" id="wpWage" min="0" step="10" value="10320" required />
+          </div>
+          <div class="field">
+            <label for="wpTax">세금 공제</label>
+            <select id="wpTax">
+              <option value="none">공제 없음 (세전)</option>
+              <option value="3.3">3.3% (프리랜서)</option>
+              <option value="insurance">약 9.4% (4대보험)</option>
+            </select>
+          </div>
+        </div>
+        <label class="check-row">
+          <input type="checkbox" id="wpHoliday" checked />
+          <span>주 15시간 이상 근무 시 주휴수당 포함 계산</span>
+        </label>
+        <div class="field" style="margin-top:8px;">
+          <label>구분 색상</label>
+          <div class="color-row" id="colorPicker"></div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-ghost" id="resetWpForm" style="display:none;">새로 입력</button>
+          <button type="submit" class="btn-primary" id="wpSubmitBtn">알바처 추가</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const COLORS = ["#2563eb", "#059669", "#d97706", "#db2777", "#7c3aed", "#0891b2"];
+    const DEFAULT_WAGE = 10320;
+
+    let currentYear = new Date().getFullYear();
+    let currentMonth = new Date().getMonth(); // 0-indexed
+    let selectedDate = null; // YYYY-MM-DD or null
+    let selectedColor = COLORS[0];
+    let clockInterval = null;
+
+    // --- Storage Helpers (one key per item!) ---
+    function loadWorkplaces() {
+      const list = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith("wp_")) {
+          try {
+            list.push(JSON.parse(localStorage.getItem(k)));
+          } catch {}
+        }
+      }
+      list.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+      return list;
+    }
+
+    function getEffectiveWorkplaces() {
+      const saved = loadWorkplaces();
+      if (saved.length > 0) return saved;
+      return [{
+        id: "wp_default",
+        name: "기본 알바",
+        wage: DEFAULT_WAGE,
+        tax: "none",
+        holidayPay: true,
+        color: COLORS[0],
+        isVirtualDefault: true
+      }];
+    }
+
+    function ensureDefaultWorkplaceSaved() {
+      const saved = loadWorkplaces();
+      if (saved.length === 0) {
+        const def = {
+          id: "wp_default",
+          name: "기본 알바",
+          wage: DEFAULT_WAGE,
+          tax: "none",
+          holidayPay: true,
+          color: COLORS[0],
+          createdAt: Date.now()
+        };
+        localStorage.setItem(def.id, JSON.stringify(def));
+        return def;
+      }
+      return saved[0];
+    }
+
+    function loadShifts() {
+      const list = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith("shift_")) {
+          try {
+            list.push(JSON.parse(localStorage.getItem(k)));
+          } catch {}
+        }
+      }
+      list.sort((a, b) => {
+        if (a.date !== b.date) return b.date.localeCompare(a.date);
+        return b.start.localeCompare(a.start);
+      });
+      return list;
+    }
+
+    function getClockState() {
+      try {
+        const raw = localStorage.getItem("alba_active_clock");
+        return raw ? JSON.parse(raw) : null;
+      } catch {
+        return null;
+      }
+    }
+
+    // --- Calculation Helpers ---
+    function parseMinutes(hhmm) {
+      const [h, m] = hhmm.split(":").map(Number);
+      return h * 60 + m;
+    }
+
+    function calcShiftMinutes(shift) {
+      const start = parseMinutes(shift.start);
+      let end = parseMinutes(shift.end);
+      if (end <= start) end += 24 * 60; // overnight shift
+      const brk = Number(shift.breakMinutes || 0);
+      return Math.max(0, end - start - brk);
+    }
+
+    function formatDuration(mins) {
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      if (m === 0) return `${h}시간`;
+      if (h === 0) return `${m}분`;
+      return `${h}시간 ${m}분`;
+    }
+
+    function formatMoney(n) {
+      return Math.round(n).toLocaleString("ko-KR");
+    }
+
+    function getTaxRate(taxType) {
+      if (taxType === "3.3") return 0.033;
+      if (taxType === "insurance") return 0.094;
+      return 0;
+    }
+
+    function getWeekKey(dateStr) {
+      const [y, m, d] = dateStr.split("-").map(Number);
+      const dt = new Date(y, m - 1, d);
+      const day = dt.getDay(); // 0 Sun .. 6 Sat
+      const diffToMon = (day === 0 ? -6 : 1 - day);
+      dt.setDate(dt.getDate() + diffToMon);
+      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+    }
+
+    function pad2(n) {
+      return String(n).padStart(2, "0");
+    }
+
+    function toDateStr(y, m, d) {
+      return `${y}-${pad2(m + 1)}-${pad2(d)}`;
+    }
+
+    // --- Render ---
+    function renderAll() {
+      const workplaces = getEffectiveWorkplaces();
+      const wpMap = Object.fromEntries(workplaces.map(w => [w.id, w]));
+      const allShifts = loadShifts();
+      const monthPrefix = `${currentYear}-${pad2(currentMonth + 1)}`;
+      const monthShifts = allShifts.filter(s => s.date.startsWith(monthPrefix));
+
+      document.getElementById("monthTitle").textContent = `${currentYear}년 ${currentMonth + 1}월`;
+
+      // Calculate totals & weekly holiday pay per workplace
+      let totalMins = 0;
+      let grossBasePay = 0;
+      let holidayPay = 0;
+      let netPay = 0;
+      const daySet = new Set();
+      const wpStats = {};
+      const weekWpMins = {}; // key: wpId|weekKey -> mins
+
+      for (const s of monthShifts) {
+        const mins = calcShiftMinutes(s);
+        const wp = wpMap[s.workplaceId] || workplaces[0];
+        const pay = (mins / 60) * wp.wage;
+        totalMins += mins;
+        grossBasePay += pay;
+        daySet.add(s.date);
+
+        if (!wpStats[wp.id]) wpStats[wp.id] = { wp, mins: 0, pay: 0 };
+        wpStats[wp.id].mins += mins;
+        wpStats[wp.id].pay += pay;
+
+        if (wp.holidayPay) {
+          const wk = `${wp.id}|${getWeekKey(s.date)}`;
+          weekWpMins[wk] = (weekWpMins[wk] || 0) + mins;
+        }
+      }
+
+      // Weekly holiday pay: if >= 15 hours (900 mins) in a week, (weeklyMins / 40) * 8 * wage (capped at 8h)
+      for (const [wk, mins] of Object.entries(weekWpMins)) {
+        if (mins >= 900) {
+          const wpId = wk.split("|")[0];
+          const wp = wpMap[wpId] || workplaces[0];
+          const holHours = Math.min(8, (mins / 60) / 40 * 8);
+          const hp = holHours * wp.wage;
+          holidayPay += hp;
+          if (wpStats[wp.id]) wpStats[wp.id].pay += hp;
+        }
+      }
+
+      let hasTax = false;
+      for (const st of Object.values(wpStats)) {
+        const rate = getTaxRate(st.wp.tax);
+        if (rate > 0) hasTax = true;
+        netPay += st.pay * (1 - rate);
+      }
+
+      document.getElementById("totalNetPay").innerHTML = `${formatMoney(netPay)}<span>원</span>`;
+      document.getElementById("taxSummaryLabel").textContent = hasTax ? "세금 공제 반영" : "세전 기준";
+      const primaryWp = workplaces[0];
+      document.getElementById("quickWageBtn").textContent = workplaces.length > 1
+        ? `시급 설정 (${workplaces.length}곳) ✏️`
+        : `시급 ${formatMoney(primaryWp.wage)}원 ✏️`;
+      document.getElementById("totalHours").textContent = formatDuration(totalMins);
+      document.getElementById("totalDays").textContent = `${daySet.size}일`;
+      document.getElementById("totalHolidayPay").textContent = `${formatMoney(holidayPay)}원`;
+
+      // Workplace breakdown chips
+      const breakdownEl = document.getElementById("wpBreakdown");
+      breakdownEl.innerHTML = "";
+      for (const st of Object.values(wpStats)) {
+        const chip = document.createElement("div");
+        chip.className = "wp-chip";
+        chip.innerHTML = `<span class="wp-dot" style="background:${st.wp.color}"></span>${escapeHtml(st.wp.name)} · ${formatDuration(st.mins)}`;
+        breakdownEl.appendChild(chip);
+      }
+
+      renderCalendar(monthShifts, wpMap, workplaces[0]);
+      renderShiftList(monthShifts, wpMap, workplaces[0]);
+      renderClock();
+      syncQuickEntryControls();
+      updateCsvLink(monthShifts, wpMap, workplaces[0]);
+    }
+
+    function syncQuickEntryControls() {
+      const select = document.getElementById("quickWp");
+      const prev = select.value;
+      const list = getEffectiveWorkplaces();
+      select.innerHTML = "";
+      for (const wp of list) {
+        const opt = document.createElement("option");
+        opt.value = wp.id;
+        opt.textContent = wp.name;
+        if (wp.id === prev) opt.selected = true;
+        select.appendChild(opt);
+      }
+      const dateInput = document.getElementById("quickDate");
+      if (!dateInput.value) {
+        const today = new Date();
+        dateInput.value = selectedDate || toDateStr(today.getFullYear(), today.getMonth(), today.getDate());
+      } else if (selectedDate) {
+        dateInput.value = selectedDate;
+      }
+    }
+
+    function renderCalendar(monthShifts, wpMap, fallbackWp) {
+      const grid = document.getElementById("calGrid");
+      grid.innerHTML = "";
+
+      const firstDay = new Date(currentYear, currentMonth, 1).getDay();
+      const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+      const today = new Date();
+      const todayStr = toDateStr(today.getFullYear(), today.getMonth(), today.getDate());
+
+      const byDate = {};
+      for (const s of monthShifts) {
+        if (!byDate[s.date]) byDate[s.date] = [];
+        byDate[s.date].push(s);
+      }
+
+      for (let i = 0; i < firstDay; i++) {
+        const blank = document.createElement("div");
+        blank.className = "cal-day empty";
+        grid.appendChild(blank);
+      }
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dateStr = toDateStr(currentYear, currentMonth, d);
+        const shifts = byDate[dateStr] || [];
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "cal-day";
+        if (dateStr === todayStr) btn.classList.add("today");
+        if (dateStr === selectedDate) btn.classList.add("selected");
+
+        let dotsHtml = "";
+        let minsSum = 0;
+        if (shifts.length > 0) {
+          dotsHtml = '<div class="cal-dots">';
+          for (const s of shifts.slice(0, 3)) {
+            const wp = wpMap[s.workplaceId] || fallbackWp;
+            dotsHtml += `<span class="cal-dot" style="background:${wp.color}"></span>`;
+            minsSum += calcShiftMinutes(s);
+          }
+          dotsHtml += "</div>";
+          const hrs = (minsSum / 60).toFixed(minsSum % 60 === 0 ? 0 : 1);
+          dotsHtml += `<span class="cal-hours">${hrs}h</span>`;
+        }
+
+        btn.innerHTML = `<span>${d}</span>${dotsHtml}`;
+        btn.addEventListener("click", () => {
+          selectedDate = selectedDate === dateStr ? null : dateStr;
+          renderAll();
+        });
+        grid.appendChild(btn);
+      }
+    }
+
+    function renderShiftList(monthShifts, wpMap, fallbackWp) {
+      const listEl = document.getElementById("shiftList");
+      const titleEl = document.getElementById("listTitle");
+      const clearBtn = document.getElementById("clearDayFilter");
+
+      const visible = selectedDate
+        ? monthShifts.filter(s => s.date === selectedDate)
+        : monthShifts;
+
+      if (selectedDate) {
+        const [, m, d] = selectedDate.split("-").map(Number);
+        titleEl.textContent = `${m}월 ${d}일 근무 기록`;
+        clearBtn.style.display = "inline-block";
+      } else {
+        titleEl.textContent = `${currentMonth + 1}월 근무 기록`;
+        clearBtn.style.display = "none";
+      }
+
+      if (visible.length === 0) {
+        listEl.innerHTML = `<div class="empty-state">${selectedDate ? "이 날은 근무 기록이 없어요." : "아직 기록된 근무가 없어요.<br>아래 '+ 근무 추가' 또는 '출근하기'로 시작해 보세요!"}</div>`;
+        return;
+      }
+
+      listEl.innerHTML = "";
+      const dayNames = ["일", "월", "화", "수", "목", "금", "토"];
+
+      for (const s of visible) {
+        const wp = wpMap[s.workplaceId] || fallbackWp;
+        const mins = calcShiftMinutes(s);
+        const pay = (mins / 60) * wp.wage;
+        const [y, m, d] = s.date.split("-").map(Number);
+        const dow = dayNames[new Date(y, m - 1, d).getDay()];
+
+        const item = document.createElement("div");
+        item.className = "shift-item";
+        item.innerHTML = `
+          <div class="shift-left">
+            <div class="wp-bar" style="background:${wp.color}"></div>
+            <div class="shift-meta">
+              <div class="shift-top">
+                <span>${escapeHtml(wp.name)}</span>
+                <span class="shift-date">${m}/${d} (${dow})</span>
+              </div>
+              <div class="shift-time">${s.start} ~ ${s.end}${s.breakMinutes > 0 ? ` · 휴게 ${s.breakMinutes}분` : ""}</div>
+              ${s.memo ? `<div class="shift-memo">${escapeHtml(s.memo)}</div>` : ""}
+            </div>
+          </div>
+          <div class="shift-right">
+            <div class="shift-pay">${formatMoney(pay)}원</div>
+            <div class="shift-dur">${formatDuration(mins)}</div>
+            <div class="shift-row-actions">
+              <button type="button" class="shift-delete-btn">삭제</button>
+            </div>
+          </div>
+        `;
+        const delBtn = item.querySelector(".shift-delete-btn");
+        const actionsWrap = item.querySelector(".shift-row-actions");
+        delBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          actionsWrap.innerHTML = `
+            <div class="shift-delete-confirm">
+              <button type="button" class="btn-cancel-row" style="background:var(--surface); color:var(--text);">취소</button>
+              <button type="button" class="btn-confirm-row" style="background:var(--danger); color:#fff;">확인</button>
+            </div>
+          `;
+          actionsWrap.querySelector(".btn-cancel-row").addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            renderAll();
+          });
+          actionsWrap.querySelector(".btn-confirm-row").addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            localStorage.removeItem(s.id);
+            renderAll();
+          });
+        });
+        item.addEventListener("click", () => openEditShift(s));
+        listEl.appendChild(item);
+      }
+    }
+
+    function renderClock() {
+      const state = getClockState();
+      const statusEl = document.getElementById("clockStatus");
+      const timerEl = document.getElementById("clockTimer");
+      const subEl = document.getElementById("clockSub");
+      const btn = document.getElementById("clockToggleBtn");
+
+      if (clockInterval) {
+        clearInterval(clockInterval);
+        clockInterval = null;
+      }
+
+      if (!state) {
+        statusEl.className = "clock-status";
+        statusEl.innerHTML = "출근 대기 중";
+        timerEl.textContent = "00:00:00";
+        subEl.textContent = "버튼을 눌러 출퇴근을 바로 기록하세요";
+        btn.className = "btn-success";
+        btn.textContent = "출근하기";
+        return;
+      }
+
+      const workplaces = getEffectiveWorkplaces();
+      const wp = workplaces.find(w => w.id === state.workplaceId) || workplaces[0];
+      statusEl.className = "clock-status active";
+      statusEl.innerHTML = `<span class="dot-pulse"></span>근무 중 · ${escapeHtml(wp.name)}`;
+      const startDt = new Date(state.startedAt);
+      subEl.textContent = `${pad2(startDt.getHours())}:${pad2(startDt.getMinutes())} 출근`;
+      btn.className = "btn-danger";
+      btn.textContent = "퇴근하기";
+
+      const updateTick = () => {
+        const diffSec = Math.max(0, Math.floor((Date.now() - state.startedAt) / 1000));
+        const h = Math.floor(diffSec / 3600);
+        const m = Math.floor((diffSec % 3600) / 60);
+        const s = diffSec % 60;
+        timerEl.textContent = `${pad2(h)}:${pad2(m)}:${pad2(s)}`;
+      };
+      updateTick();
+      clockInterval = setInterval(updateTick, 1000);
+    }
+
+    function updateCsvLink(monthShifts, wpMap, fallbackWp) {
+      const rows = [["날짜", "알바처", "시작", "종료", "휴게(분)", "근무시간(분)", "시급", "예상급여(세전)", "메모"]];
+      for (const s of monthShifts) {
+        const wp = wpMap[s.workplaceId] || fallbackWp;
+        const mins = calcShiftMinutes(s);
+        const pay = Math.round((mins / 60) * wp.wage);
+        rows.push([
+          s.date,
+          wp.name,
+          s.start,
+          s.end,
+          s.breakMinutes || 0,
+          mins,
+          wp.wage,
+          pay,
+          (s.memo || "").replace(/"/g, '""')
+        ]);
+      }
+      const csv = "\uFEFF" + rows.map(r => r.map(v => `"${v}"`).join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const link = document.getElementById("exportCsv");
+      if (link.dataset.url) URL.revokeObjectURL(link.dataset.url);
+      const url = URL.createObjectURL(blob);
+      link.dataset.url = url;
+      link.href = url;
+      link.download = `알바기록_${currentYear}-${pad2(currentMonth + 1)}.csv`;
+    }
+
+    // --- Modals & Actions ---
+    function populateWpSelect(selectedId) {
+      const select = document.getElementById("shiftWp");
+      const list = getEffectiveWorkplaces();
+      select.innerHTML = "";
+      for (const wp of list) {
+        const opt = document.createElement("option");
+        opt.value = wp.id;
+        opt.textContent = `${wp.name} (시급 ${formatMoney(wp.wage)}원)`;
+        if (wp.id === selectedId) opt.selected = true;
+        select.appendChild(opt);
+      }
+    }
+
+    function openAddShiftModal() {
+      document.getElementById("shiftModalTitle").textContent = "근무 기록 추가";
+      document.getElementById("shiftId").value = "";
+      populateWpSelect();
+      const today = new Date();
+      const defaultDate = selectedDate || toDateStr(today.getFullYear(), today.getMonth(), today.getDate());
+      document.getElementById("shiftDate").value = defaultDate;
+      document.getElementById("shiftStart").value = "09:00";
+      document.getElementById("shiftEnd").value = "14:00";
+      document.getElementById("shiftBreak").value = "0";
+      document.getElementById("shiftMemo").value = "";
+      document.getElementById("deleteShiftTrigger").style.display = "none";
+      document.getElementById("deleteShiftConfirm").classList.remove("open");
+      document.getElementById("shiftModal").classList.add("open");
+    }
+
+    function openEditShift(s) {
+      document.getElementById("shiftModalTitle").textContent = "근무 기록 수정";
+      document.getElementById("shiftId").value = s.id;
+      populateWpSelect(s.workplaceId);
+      document.getElementById("shiftDate").value = s.date;
+      document.getElementById("shiftStart").value = s.start;
+      document.getElementById("shiftEnd").value = s.end;
+      document.getElementById("shiftBreak").value = s.breakMinutes || 0;
+      document.getElementById("shiftMemo").value = s.memo || "";
+      document.getElementById("deleteShiftTrigger").style.display = "block";
+      document.getElementById("deleteShiftConfirm").classList.remove("open");
+      document.getElementById("shiftModal").classList.add("open");
+    }
+
+    function renderWpModalList() {
+      const container = document.getElementById("wpListContainer");
+      const saved = loadWorkplaces();
+      if (saved.length === 0) {
+        container.innerHTML = `<div style="font-size:13px; color:var(--text-muted); margin-bottom:8px;">현재 기본 시급(${formatMoney(DEFAULT_WAGE)}원)이 적용 중이에요. 아래에서 알바처를 추가하거나 시급을 저장할 수 있어요.</div>`;
+        return;
+      }
+      container.innerHTML = "";
+      for (const wp of saved) {
+        const row = document.createElement("div");
+        row.className = "wp-manage-row";
+        row.innerHTML = `
+          <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+            <span class="wp-dot" style="background:${wp.color}; width:10px; height:10px; flex-shrink:0;"></span>
+            <div style="min-width:0;">
+              <div style="font-size:14px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(wp.name)}</div>
+              <div style="font-size:12px; color:var(--text-muted);">시급 ${formatMoney(wp.wage)}원 · ${wp.tax === "none" ? "세전" : wp.tax === "3.3" ? "3.3% 공제" : "4대보험"}</div>
+            </div>
+          </div>
+          <div class="wp-row-actions" style="display:flex; gap:6px; flex-shrink:0;">
+            <button type="button" class="btn-ghost wp-edit-btn" style="padding:6px 10px; font-size:12px;">수정</button>
+            <button type="button" class="btn-ghost wp-del-btn" style="padding:6px 10px; font-size:12px; color:var(--danger); background:var(--danger-soft);">삭제</button>
+          </div>
+        `;
+        row.querySelector(".wp-edit-btn").addEventListener("click", () => {
+          document.getElementById("wpEditId").value = wp.id;
+          document.getElementById("wpName").value = wp.name;
+          document.getElementById("wpWage").value = wp.wage;
+          document.getElementById("wpTax").value = wp.tax || "none";
+          document.getElementById("wpHoliday").checked = wp.holidayPay !== false;
+          selectedColor = wp.color || COLORS[0];
+          renderColorPicker();
+          document.getElementById("wpSubmitBtn").textContent = "수정 저장";
+          document.getElementById("resetWpForm").style.display = "block";
+        });
+        const actionsEl = row.querySelector(".wp-row-actions");
+        row.querySelector(".wp-del-btn").addEventListener("click", () => {
+          actionsEl.innerHTML = `
+            <button type="button" class="btn-ghost wp-del-cancel" style="padding:6px 9px; font-size:12px;">취소</button>
+            <button type="button" class="btn-danger wp-del-confirm" style="padding:6px 9px; font-size:12px;">확인</button>
+          `;
+          actionsEl.querySelector(".wp-del-cancel").addEventListener("click", () => {
+            renderWpModalList();
+          });
+          actionsEl.querySelector(".wp-del-confirm").addEventListener("click", () => {
+            localStorage.removeItem(wp.id);
+            if (document.getElementById("wpEditId").value === wp.id) {
+              resetWpForm();
+            }
+            renderWpModalList();
+            renderAll();
+          });
+        });
+        container.appendChild(row);
+      }
+    }
+
+    function renderColorPicker() {
+      const el = document.getElementById("colorPicker");
+      el.innerHTML = "";
+      for (const c of COLORS) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "color-swatch" + (c === selectedColor ? " selected" : "");
+        btn.style.background = c;
+        btn.addEventListener("click", () => {
+          selectedColor = c;
+          renderColorPicker();
+        });
+        el.appendChild(btn);
+      }
+    }
+
+    function resetWpForm() {
+      document.getElementById("wpEditId").value = "";
+      document.getElementById("wpName").value = "";
+      document.getElementById("wpWage").value = DEFAULT_WAGE;
+      document.getElementById("wpTax").value = "none";
+      document.getElementById("wpHoliday").checked = true;
+      selectedColor = COLORS[loadWorkplaces().length % COLORS.length];
+      renderColorPicker();
+      document.getElementById("wpSubmitBtn").textContent = "알바처 추가";
+      document.getElementById("resetWpForm").style.display = "none";
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    // --- Event Listeners ---
+    document.getElementById("prevMonth").addEventListener("click", () => {
+      currentMonth--;
+      if (currentMonth < 0) { currentMonth = 11; currentYear--; }
+      selectedDate = null;
+      renderAll();
+    });
+
+    document.getElementById("nextMonth").addEventListener("click", () => {
+      currentMonth++;
+      if (currentMonth > 11) { currentMonth = 0; currentYear++; }
+      selectedDate = null;
+      renderAll();
+    });
+
+    document.getElementById("clearDayFilter").addEventListener("click", () => {
+      selectedDate = null;
+      renderAll();
+    });
+
+    document.getElementById("openAddShift").addEventListener("click", openAddShiftModal);
+    document.getElementById("closeShiftModal").addEventListener("click", () => {
+      document.getElementById("shiftModal").classList.remove("open");
+    });
+
+    document.getElementById("shiftForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      let wpId = document.getElementById("shiftWp").value;
+      if (wpId === "wp_default") {
+        ensureDefaultWorkplaceSaved();
+      }
+      const existingId = document.getElementById("shiftId").value;
+      const id = existingId || `shift_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      const shift = {
+        id,
+        workplaceId: wpId,
+        date: document.getElementById("shiftDate").value,
+        start: document.getElementById("shiftStart").value,
+        end: document.getElementById("shiftEnd").value,
+        breakMinutes: Number(document.getElementById("shiftBreak").value || 0),
+        memo: document.getElementById("shiftMemo").value.trim()
+      };
+      localStorage.setItem(id, JSON.stringify(shift));
+      document.getElementById("shiftModal").classList.remove("open");
+      renderAll();
+    });
+
+    document.getElementById("deleteShiftTrigger").addEventListener("click", () => {
+      document.getElementById("deleteShiftConfirm").classList.add("open");
+    });
+
+    document.getElementById("cancelDeleteShift").addEventListener("click", () => {
+      document.getElementById("deleteShiftConfirm").classList.remove("open");
+    });
+
+    document.getElementById("confirmDeleteShift").addEventListener("click", () => {
+      const id = document.getElementById("shiftId").value;
+      if (id) localStorage.removeItem(id);
+      document.getElementById("shiftModal").classList.remove("open");
+      renderAll();
+    });
+
+    document.getElementById("clockToggleBtn").addEventListener("click", () => {
+      const state = getClockState();
+      if (!state) {
+        const wp = ensureDefaultWorkplaceSaved();
+        localStorage.setItem("alba_active_clock", JSON.stringify({
+          workplaceId: wp.id,
+          startedAt: Date.now()
+        }));
+        renderClock();
+        return;
+      }
+      // Clock out -> save shift
+      const startDt = new Date(state.startedAt);
+      const endDt = new Date();
+      const dateStr = toDateStr(startDt.getFullYear(), startDt.getMonth(), startDt.getDate());
+      const startStr = `${pad2(startDt.getHours())}:${pad2(startDt.getMinutes())}`;
+      let endStr = `${pad2(endDt.getHours())}:${pad2(endDt.getMinutes())}`;
+      if (endStr === startStr) {
+        // At least 1 minute if tapped immediately
+        const plus1 = new Date(endDt.getTime() + 60000);
+        endStr = `${pad2(plus1.getHours())}:${pad2(plus1.getMinutes())}`;
+      }
+      const id = `shift_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      localStorage.setItem(id, JSON.stringify({
+        id,
+        workplaceId: state.workplaceId,
+        date: dateStr,
+        start: startStr,
+        end: endStr,
+        breakMinutes: 0,
+        memo: "출퇴근 타이머 기록"
+      }));
+      localStorage.removeItem("alba_active_clock");
+      renderAll();
+    });
+
+    function openWageModal() {
+      renderWpModalList();
+      const saved = loadWorkplaces();
+      if (saved.length === 1) {
+        // Pre-fill the single workplace so user can change wage in 1 step
+        const wp = saved[0];
+        document.getElementById("wpEditId").value = wp.id;
+        document.getElementById("wpName").value = wp.name;
+        document.getElementById("wpWage").value = wp.wage;
+        document.getElementById("wpTax").value = wp.tax || "none";
+        document.getElementById("wpHoliday").checked = wp.holidayPay !== false;
+        selectedColor = wp.color || COLORS[0];
+        renderColorPicker();
+        document.getElementById("wpSubmitBtn").textContent = "시급·설정 저장";
+        document.getElementById("resetWpForm").style.display = "block";
+      } else {
+        resetWpForm();
+        if (saved.length === 0) {
+          document.getElementById("wpName").value = "기본 알바";
+          document.getElementById("wpSubmitBtn").textContent = "시급·설정 저장";
+        }
+      }
+      document.getElementById("wpModal").classList.add("open");
+    }
+
+    document.getElementById("openWpModal").addEventListener("click", openWageModal);
+    document.getElementById("quickWageBtn").addEventListener("click", openWageModal);
+
+    document.getElementById("closeWpModal").addEventListener("click", () => {
+      document.getElementById("wpModal").classList.remove("open");
+    });
+
+    document.getElementById("resetWpForm").addEventListener("click", resetWpForm);
+
+    document.getElementById("wpForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const editId = document.getElementById("wpEditId").value;
+      const id = editId || `wp_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
+      const existing = editId ? JSON.parse(localStorage.getItem(editId) || "{}") : {};
+      const wp = {
+        id,
+        name: document.getElementById("wpName").value.trim(),
+        wage: Number(document.getElementById("wpWage").value || DEFAULT_WAGE),
+        tax: document.getElementById("wpTax").value,
+        holidayPay: document.getElementById("wpHoliday").checked,
+        color: selectedColor,
+        createdAt: existing.createdAt || Date.now()
+      };
+      localStorage.setItem(id, JSON.stringify(wp));
+      renderWpModalList();
+      resetWpForm();
+      renderAll();
+    });
+
+    // --- Direct Entry & Timer Tabs ---
+    document.getElementById("tabTimer").addEventListener("click", () => {
+      document.getElementById("tabTimer").classList.add("active");
+      document.getElementById("tabDirect").classList.remove("active");
+      document.getElementById("panelTimer").style.display = "block";
+      document.getElementById("panelDirect").style.display = "none";
+    });
+
+    document.getElementById("tabDirect").addEventListener("click", () => {
+      document.getElementById("tabDirect").classList.add("active");
+      document.getElementById("tabTimer").classList.remove("active");
+      document.getElementById("panelDirect").style.display = "block";
+      document.getElementById("panelTimer").style.display = "none";
+      syncQuickEntryControls();
+    });
+
+    document.getElementById("panelDirect").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const wpId = document.getElementById("quickWp").value;
+      if (wpId === "wp_default") {
+        ensureDefaultWorkplaceSaved();
+      }
+      const id = `shift_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      const date = document.getElementById("quickDate").value;
+      const start = document.getElementById("quickStart").value;
+      const end = document.getElementById("quickEnd").value;
+      const breakMinutes = Number(document.getElementById("quickBreak").value || 0);
+      localStorage.setItem(id, JSON.stringify({
+        id,
+        workplaceId: wpId,
+        date,
+        start,
+        end,
+        breakMinutes,
+        memo: ""
+      }));
+      const [y, m] = date.split("-").map(Number);
+      currentYear = y;
+      currentMonth = m - 1;
+      renderAll();
+    });
+
+    // Init
+    renderAll();
+  </script>
+</body>
+</html>
